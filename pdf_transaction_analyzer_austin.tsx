@@ -25,8 +25,8 @@ export default function TransactionAnalyzer() {
         reader.readAsDataURL(file);
       });
 
-      // Call Claude API to analyze the PDF
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
+      // Call server proxy which forwards to Claude API (keeps API key secret)
+      const response = await fetch('/api/claude', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -71,7 +71,14 @@ If no matching transactions are found, return an empty array: []`
         })
       });
 
-      const data = await response.json();
+      // Server returns the raw Claude response body; parse as JSON if possible
+      let data;
+      try {
+        data = await response.json();
+      } catch (e) {
+        const text = await response.text();
+        try { data = JSON.parse(text); } catch (e2) { data = { content: [{ type: 'text', text }] }; }
+      }
       
       if (data.content && data.content.length > 0) {
         const textContent = data.content
